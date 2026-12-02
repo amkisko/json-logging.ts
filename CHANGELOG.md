@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased
+
+- Fix microsecond log timestamps so rounding advances the second and keeps six fractional digits.
+
 ## 0.2.0 (2026-10-28)
 
 - Extend `redact` with key names and censor modes (`filtered`, `remove`, `hash`, or a function)
