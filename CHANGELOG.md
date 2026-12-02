@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## 0.2.1 (2026-12-02)
 
 - Fix microsecond log timestamps so rounding advances the second and keeps six fractional digits.
 

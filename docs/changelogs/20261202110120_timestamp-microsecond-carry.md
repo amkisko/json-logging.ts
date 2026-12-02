@@ -1,5 +1,9 @@
 # Microsecond timestamp rollover
 
+## Participants
+
+Andrei Makarov (@amkisko)
+
 ## Decisions
 
 Round the fractional second to microseconds and adjust the whole second before formatting the UTC timestamp.
@@ -12,4 +16,4 @@ With timeOrigin 1767225600000 and now() returning 4999.9996, the performance clo
 
 - [Timestamp formatter](../../src/timestamp.ts)
 - [Rollover issue and validation](../issues/20261202110120_timestamp-microsecond-rollover.md)
-- [Unreleased changes](../../CHANGELOG.md#unreleased)
+- [0.2.1 product notes](../../CHANGELOG.md#021-2026-12-02)
