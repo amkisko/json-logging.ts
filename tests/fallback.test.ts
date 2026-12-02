@@ -28,6 +28,45 @@ describe("never-throw log path", () => {
     });
   });
 
+  test("emits logger_error even when the injected clock keeps failing", () => {
+    const sink = capturingSink();
+    const logger = new Logger({
+      sink,
+      clock() {
+        throw new Error("clock unavailable");
+      },
+    });
+    logger.info("still works");
+
+    expect(sink.entries).toHaveLength(1);
+    const record = parseLine(sink.entries[0]!.line);
+    expect(record.message).toBe("still works");
+    expect(record.logger_error).toEqual({ name: "Error", message: "clock unavailable" });
+    expect(record.timestamp).toBe(new Date(String(record.timestamp)).toISOString());
+  });
+
+  test("logs normally when the host prevents access to performance", () => {
+    const sink = capturingSink();
+    const logger = new Logger({ sink });
+    const original = Object.getOwnPropertyDescriptor(globalThis, "performance")!;
+    try {
+      Object.defineProperty(globalThis, "performance", {
+        get() {
+          throw new Error("performance unavailable");
+        },
+      });
+      logger.info({ event: "startup" });
+    } finally {
+      Object.defineProperty(globalThis, "performance", original);
+    }
+
+    expect(sink.entries).toHaveLength(1);
+    const record = parseLine(sink.entries[0]!.line);
+    expect(record.event).toBe("startup");
+    expect(record.logger_error).toBeUndefined();
+    expect(record.timestamp).toBe(new Date(String(record.timestamp)).toISOString());
+  });
+
   test("swallows secondary failure when sink also throws", () => {
     const sink: Sink = {
       write() {

@@ -264,8 +264,14 @@ export function buildFallbackRecord(
 ): LogRecord {
   const err =
     error instanceof Error ? error : new Error(typeof error === "string" ? error : "unknown");
+  let timestamp: string;
+  try {
+    timestamp = currentTimestamp(clock);
+  } catch {
+    timestamp = currentTimestamp(undefined, null);
+  }
   return {
-    timestamp: currentTimestamp(clock),
+    timestamp,
     severity: severityName(level),
     message: sanitizeString(
       typeof message === "string"

@@ -38,12 +38,35 @@ describe("timestamps", () => {
   });
 
   test.each([
+    [2 / 4096, "2026-01-01T00:00:00.000000Z"],
+    [3 / 4096, "2026-01-01T00:00:00.000001Z"],
+  ])("currentTimestamp rounds both sides of a half microsecond (%f ms)", (now, expected) => {
+    expect(currentTimestamp(undefined, { timeOrigin: 1_767_225_600_000, now: () => now })).toBe(
+      expected
+    );
+  });
+
+  test.each([
     [-1_000.0006, "1969-12-31T23:59:58.999999Z"],
     [-1_000.0004, "1969-12-31T23:59:59.000000Z"],
     [-0.0006, "1969-12-31T23:59:59.999999Z"],
     [-0.0004, "1970-01-01T00:00:00.000000Z"],
   ])("currentTimestamp formats %f ms relative to the Unix epoch", (timeOrigin, expected) => {
     expect(currentTimestamp(undefined, { timeOrigin, now: () => 0 })).toBe(expected);
+  });
+
+  test.each([
+    [-8_640_000_000_000_000, "-271821-04-20T00:00:00.000000Z"],
+    [8_640_000_000_000_000, "+275760-09-13T00:00:00.000000Z"],
+  ])("currentTimestamp preserves the Date limit %f ms", (timeOrigin, expected) => {
+    expect(currentTimestamp(undefined, { timeOrigin, now: () => 0 })).toBe(expected);
+  });
+
+  test.each([
+    -8_640_000_000_000_001, 8_640_000_000_000_001,
+  ])("currentTimestamp falls back beyond the Date limit (%f ms)", (timeOrigin) => {
+    const stamp = currentTimestamp(undefined, { timeOrigin, now: () => 0 });
+    expect(stamp).toBe(new Date(stamp).toISOString());
   });
 
   test("currentTimestamp stays within one millisecond around second boundaries", () => {
@@ -56,6 +79,21 @@ describe("timestamps", () => {
         expect(stamp).toMatch(microsecondTimestampPattern);
         expect(Math.abs(Date.parse(stamp) - (timeOrigin + now))).toBeLessThanOrEqual(1);
       }
+    }
+  });
+
+  test("currentTimestamp preserves fractions when the clock crosses a second in either direction", () => {
+    let elapsed = 0;
+    const perf = { timeOrigin: 1_767_225_600_000, now: () => elapsed };
+    const readings = [
+      [999.9996, "2026-01-01T00:00:01.000000Z"],
+      [1000.0007, "2026-01-01T00:00:01.000001Z"],
+      [999.9992, "2026-01-01T00:00:00.999999Z"],
+      [999.9996, "2026-01-01T00:00:01.000000Z"],
+    ] as const;
+    for (const [reading, expected] of readings) {
+      elapsed = reading;
+      expect(currentTimestamp(undefined, perf)).toBe(expected);
     }
   });
 });

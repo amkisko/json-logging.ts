@@ -19,6 +19,9 @@ function isPerformanceLike(value: unknown): value is PerformanceLike {
   );
 }
 
+let cachedSecond: number | undefined;
+let cachedIsoSecond = "";
+
 /**
  * Prefer microsecond precision via performance.timeOrigin when no test clock is set.
  * Pass perf=null to force the Date millisecond fallback.
@@ -27,10 +30,13 @@ export function currentTimestamp(clock?: () => Date, perf?: PerformanceLike | nu
   if (clock) {
     return formatTimestamp(clock());
   }
-  const resolved = perf === undefined ? defaultPerformance() : (perf ?? undefined);
   try {
+    const resolved = perf === undefined ? defaultPerformance() : perf;
     if (resolved) {
       const epochMs = resolved.timeOrigin + resolved.now();
+      if (Math.abs(epochMs) > 8_640_000_000_000_000) {
+        return formatTimestamp(new Date());
+      }
       let wholeSeconds = Math.trunc(epochMs / 1000);
       let micros = Math.round((epochMs - wholeSeconds * 1000) * 1000);
       if (micros >= 1_000_000) {
@@ -40,8 +46,11 @@ export function currentTimestamp(clock?: () => Date, perf?: PerformanceLike | nu
         micros += 1_000_000;
         wholeSeconds -= 1;
       }
-      const isoSecond = new Date(wholeSeconds * 1000).toISOString().replace(/\.\d{3}Z$/, "");
-      return `${isoSecond}.${String(micros).padStart(6, "0")}Z`;
+      if (wholeSeconds !== cachedSecond) {
+        cachedIsoSecond = new Date(wholeSeconds * 1000).toISOString().slice(0, -5);
+        cachedSecond = wholeSeconds;
+      }
+      return `${cachedIsoSecond}.${String(micros).padStart(6, "0")}Z`;
     }
   } catch {
     // fall through to Date
