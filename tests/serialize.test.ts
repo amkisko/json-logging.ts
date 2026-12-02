@@ -9,6 +9,8 @@ import {
 } from "../src/serialize.js";
 
 describe("timestamps", () => {
+  const microsecondTimestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
+
   test("formatTimestamp uses ISO8601 with Z", () => {
     const stamp = formatTimestamp(new Date("2026-01-01T00:00:00.123Z"));
     expect(stamp).toBe("2026-01-01T00:00:00.123Z");
@@ -23,8 +25,38 @@ describe("timestamps", () => {
 
   test("currentTimestamp without clock prefers microseconds and Z", () => {
     const stamp = currentTimestamp();
-    expect(stamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/);
-    expect(stamp.endsWith("Z")).toBe(true);
+    expect(stamp).toMatch(microsecondTimestampPattern);
+  });
+
+  test("currentTimestamp carries rounded microseconds into the next second", () => {
+    const stamp = currentTimestamp(undefined, {
+      timeOrigin: 1_767_225_600_000,
+      now: () => 4_999.9996,
+    });
+    expect(stamp).toBe("2026-01-01T00:00:05.000000Z");
+    expect(stamp).toMatch(microsecondTimestampPattern);
+  });
+
+  test.each([
+    [-1_000.0006, "1969-12-31T23:59:58.999999Z"],
+    [-1_000.0004, "1969-12-31T23:59:59.000000Z"],
+    [-0.0006, "1969-12-31T23:59:59.999999Z"],
+    [-0.0004, "1970-01-01T00:00:00.000000Z"],
+  ])("currentTimestamp formats %f ms relative to the Unix epoch", (timeOrigin, expected) => {
+    expect(currentTimestamp(undefined, { timeOrigin, now: () => 0 })).toBe(expected);
+  });
+
+  test("currentTimestamp stays within one millisecond around second boundaries", () => {
+    const timeOrigin = 1_767_225_600_000;
+    const floatStepMs = 1 / 4096;
+    for (const second of [0, 1, 5, 59, 60]) {
+      for (let step = -8; step <= 8; step += 1) {
+        const now = second * 1000 + step * floatStepMs;
+        const stamp = currentTimestamp(undefined, { timeOrigin, now: () => now });
+        expect(stamp).toMatch(microsecondTimestampPattern);
+        expect(Math.abs(Date.parse(stamp) - (timeOrigin + now))).toBeLessThanOrEqual(1);
+      }
+    }
   });
 });
 

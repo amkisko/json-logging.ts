@@ -11,7 +11,7 @@ Andrei Makarov (@amkisko)
 
 ## Effects
 
-- Microsecond path produces ISO8601 UTC with six fractional digits ending in `Z` under Bun.
+- The Bun samples produced ISO 8601 UTC timestamps with six fractional digits ending in `Z`.
 - Clock injection keeps deterministic millisecond stamps in tests.
 - Sensitive key samples (`password`, `access_token`, `Authorization`, `api_key`) redact to `[FILTERED]`; unrelated keys such as `user_name` pass through.
 
@@ -22,5 +22,6 @@ Andrei Makarov (@amkisko)
 ## Source
 
 - docs/plans/20261026072500_ecosystem-research.md section 8
-- src/serialize.ts currentTimestamp
+- src/timestamp.ts currentTimestamp
+- [Follow-up on rounding at second boundaries](../issues/20261202110120_timestamp-microsecond-rollover.md)
 - src/sanitize.ts SENSITIVE_KEY_PATTERN

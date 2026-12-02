@@ -31,8 +31,15 @@ export function currentTimestamp(clock?: () => Date, perf?: PerformanceLike | nu
   try {
     if (resolved) {
       const epochMs = resolved.timeOrigin + resolved.now();
-      const wholeSeconds = Math.floor(epochMs / 1000);
-      const micros = Math.round((epochMs % 1000) * 1000);
+      let wholeSeconds = Math.trunc(epochMs / 1000);
+      let micros = Math.round((epochMs - wholeSeconds * 1000) * 1000);
+      if (micros >= 1_000_000) {
+        micros -= 1_000_000;
+        wholeSeconds += 1;
+      } else if (micros < 0) {
+        micros += 1_000_000;
+        wholeSeconds -= 1;
+      }
       const isoSecond = new Date(wholeSeconds * 1000).toISOString().replace(/\.\d{3}Z$/, "");
       return `${isoSecond}.${String(micros).padStart(6, "0")}Z`;
     }
