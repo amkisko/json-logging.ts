@@ -17,7 +17,7 @@ export function utf8ByteLength(value: string): number {
 }
 
 /** Minimum allowed `maxLineBytes`: size of {@link TRUNCATED_JSON}. */
-export const MIN_LINE_BYTES = utf8ByteLength(TRUNCATED_JSON);
+export const MIN_LINE_BYTES: number = utf8ByteLength(TRUNCATED_JSON);
 
 /** Validate construct-time / sink limits; returns the same integer. */
 export function validateMaxLineBytes(value: number): number {

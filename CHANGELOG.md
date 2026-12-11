@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## 0.3.0 (2026-12-11)
 
 - Add opt-in `maxLineBytes` so each JSON log line stays under a UTF-8 byte budget after stringify
 - Add `lineCappedSink` for capping prebuilt lines at the sink
