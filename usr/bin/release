@@ -1,45 +1,14 @@
 #!/usr/bin/env ruby
 # Publish @amkisko/json-logging to npmjs; tag so GitHub Actions can publish JSR with provenance.
 # Version defaults to the first ## X.Y.Z heading in CHANGELOG.md when omitted.
+# Refuse publish while CHANGELOG.md still has Unreleased items; prepare the release first.
 require "json"
 require "open3"
+require_relative "../lib/release_changelog"
 
 root = File.expand_path("../..", __dir__)
 VERSION_PATTERN = /\A\d+\.\d+\.\d+(?:[.-][0-9A-Za-z.-]+)?\z/
-CHANGELOG_HEADING = /^##\s+\[?(\d+\.\d+\.\d+(?:[.-][0-9A-Za-z.-]+)?)\]?\b/
-
-def require_changelog_version!(version, path: "CHANGELOG.md")
-  red = "\033[1;31m"
-  nc = "\033[0m"
-  unless File.file?(path)
-    abort "#{red}release requires #{path} with a ## #{version} heading#{nc}"
-  end
-  ok = File.foreach(path).any? do |line|
-    next false if line.match?(/Unreleased/i)
-
-    rest = line[/^\#\#\s+(.*)/, 1]
-    next false unless rest
-
-    rest = rest.strip
-    if rest.start_with?("[")
-      rest[/\A\[([^\]]+)\]/, 1] == version
-    else
-      rest == version || rest.start_with?("#{version} ", "#{version}(")
-    end
-  end
-  unless ok
-    abort "#{red}release requires #{path} to include a version heading for #{version} " \
-          "(e.g. ## #{version} or ## [#{version}])#{nc}"
-  end
-end
-
-def latest_changelog_version(path)
-  File.foreach(path) do |line|
-    match = line.match(CHANGELOG_HEADING)
-    return match[1] if match
-  end
-  nil
-end
+changelog_path = File.join(root, "CHANGELOG.md")
 
 args = ARGV.dup
 dry_run = args.delete("--dry-run")
@@ -50,8 +19,10 @@ unless args.empty?
 end
 
 version = nil if version && version.empty?
+ReleaseChangelog.require_prepared_changelog!(path: changelog_path)
+
 if version.nil?
-  version = latest_changelog_version(File.join(root, "CHANGELOG.md"))
+  version = ReleaseChangelog.latest_version(changelog_path)
   if version.nil?
     warn "no version heading found in CHANGELOG.md (expected ## X.Y.Z)"
     exit 2
@@ -62,7 +33,7 @@ elsif !version.match?(VERSION_PATTERN)
 end
 
 Dir.chdir(root)
-require_changelog_version!(version)
+ReleaseChangelog.require_version!(version, path: "CHANGELOG.md")
 
 package = JSON.parse(File.read("package.json"))
 jsr = JSON.parse(File.read("jsr.json"))

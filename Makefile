@@ -31,6 +31,8 @@ lint: lint-biome
 		if head -1 "$$file" | grep -Fq bash; then bash -n "$$file"; fi; \
 		if head -1 "$$file" | grep -Fq ruby; then ruby -c "$$file" >/dev/null; fi; \
 	done
+	ruby -c usr/lib/release_changelog.rb >/dev/null
+	ruby usr/lib/release_changelog_test.rb
 
 format-check:
 	./usr/bin/check-text
