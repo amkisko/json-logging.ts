@@ -63,6 +63,12 @@ export type LoggerOptions = {
   serializers?: Readonly<Record<string, FieldSerializer>>;
   /** Merged under `context` after ALS ambient context; call-site context wins. */
   contextProvider?: ContextProvider;
+  /**
+   * Opt-in UTF-8 byte budget for each JSON line after stringify (RFC-0006).
+   * Omitted or undefined disables capping. Must be an integer of at least
+   * `MIN_LINE_BYTES`.
+   */
+  maxLineBytes?: number;
 };
 
 /** JSON scalar used in sanitized payloads. */

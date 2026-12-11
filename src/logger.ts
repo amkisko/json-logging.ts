@@ -1,4 +1,5 @@
 import { withBlockTags } from "./context.js";
+import { validateMaxLineBytes } from "./line-budget.js";
 import { type CompiledRedact, compileRedact, hasRedactWork } from "./redact.js";
 import { prepareTags, sanitizeHash } from "./sanitize.js";
 import { buildFallbackRecord, buildRecord, toJsonLine } from "./serialize.js";
@@ -50,6 +51,8 @@ export class Logger {
   readonly serializers: Readonly<Record<string, FieldSerializer>>;
   /** Optional ambient context provider. */
   readonly contextProvider?: ContextProvider;
+  /** Opt-in UTF-8 byte budget per JSON line (RFC-0006). */
+  readonly maxLineBytes?: number;
   private readonly redactSource: readonly string[] | RedactOptions | undefined;
   private readonly compiledRedact: CompiledRedact;
 
@@ -64,6 +67,8 @@ export class Logger {
     this.serializers = options.serializers ? { ...options.serializers } : {};
     this.contextProvider = options.contextProvider;
     this.compiledRedact = compileRedact(options.redact);
+    this.maxLineBytes =
+      options.maxLineBytes === undefined ? undefined : validateMaxLineBytes(options.maxLineBytes);
   }
 
   /** True when a message at `level` would be emitted. */
@@ -106,6 +111,7 @@ export class Logger {
       redact: this.redactSource,
       serializers: this.serializers,
       contextProvider: this.contextProvider,
+      maxLineBytes: this.maxLineBytes,
       base: { ...this.base, ...sanitizeHash(bindings) },
     });
   }
@@ -140,6 +146,7 @@ export class Logger {
       redact: this.redactSource,
       serializers: this.serializers,
       contextProvider: this.contextProvider,
+      maxLineBytes: this.maxLineBytes,
       tags: [...this.tags, ...tags],
     });
   }
@@ -161,12 +168,12 @@ export class Logger {
         serializers: this.serializers,
         contextProvider: this.contextProvider,
       });
-      const line = toJsonLine(record);
+      const line = toJsonLine(record, this.maxLineBytes);
       void this.sink.write(line, record);
     } catch (error) {
       try {
         const fallback = buildFallbackRecord(level, message, error, this.clock);
-        const line = toJsonLine(fallback);
+        const line = toJsonLine(fallback, this.maxLineBytes);
         void this.sink.write(line, fallback);
       } catch {
         // Last resort: never throw from the log path.

@@ -1,5 +1,6 @@
 import { peekLogStore } from "./context.js";
-import { isPlainObject, readObjectField } from "./objects.js";
+import { encodeChecked } from "./line-budget.js";
+import { isPlainObject, plainObjectFrom, readObjectField } from "./objects.js";
 import {
   applyCompiledRedact,
   applyCompiledRedactPaths,
@@ -249,10 +250,17 @@ function uniqueTags(tags: string[]): string[] {
 }
 
 /** Serialize a record to one JSON line with a trailing newline. */
-export function toJsonLine(record: LogRecord): string {
+export function toJsonLine(record: LogRecord, maxLineBytes?: number): string {
   const seen = new WeakSet<object>();
   const safe = sanitizeValue(record, 0, seen);
-  return `${JSON.stringify(safe)}\n`;
+  if (!isPlainObject(safe)) {
+    return `${JSON.stringify(safe)}\n`;
+  }
+  const payload = plainObjectFrom(safe);
+  if (maxLineBytes === undefined) {
+    return `${JSON.stringify(payload)}\n`;
+  }
+  return encodeChecked(payload, maxLineBytes);
 }
 
 /** Never-raise fallback record when the primary emit path throws. */

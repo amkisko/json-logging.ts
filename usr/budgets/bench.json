@@ -41,6 +41,16 @@
       "name": "context-provider",
       "ceiling_ns": 5000,
       "iterations": 30000
+    },
+    {
+      "name": "max-line-fit",
+      "ceiling_ns": 2500,
+      "iterations": 30000
+    },
+    {
+      "name": "max-line-shrink",
+      "ceiling_ns": 12000,
+      "iterations": 10000
     }
   ]
 }

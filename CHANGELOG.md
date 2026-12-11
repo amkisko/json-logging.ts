@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Unreleased
+
+- Add opt-in `maxLineBytes` so each JSON log line stays under a UTF-8 byte budget after stringify
+- Add `lineCappedSink` for capping prebuilt lines at the sink
+
 ## 0.2.1 (2026-12-02)
 
 - Fix microsecond log timestamps so rounding advances the second and keeps six fractional digits.

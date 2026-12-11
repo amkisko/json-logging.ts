@@ -93,6 +93,17 @@ function buildRunners(): Record<string, () => void> {
     level: "info",
     contextProvider: () => undefined,
   });
+  const lineFitLogger = createLogger({
+    sink: noopSink,
+    level: "info",
+    maxLineBytes: 9_500,
+  });
+  const lineShrinkLogger = createLogger({
+    sink: noopSink,
+    level: "info",
+    maxLineBytes: 400,
+  });
+  const shrinkBody = { body: "x".repeat(2_000) };
   const err = new Error("e");
 
   return {
@@ -119,6 +130,12 @@ function buildRunners(): Record<string, () => void> {
     },
     "context-provider": () => {
       providerLogger.info("x");
+    },
+    "max-line-fit": () => {
+      lineFitLogger.info({ body: "short" });
+    },
+    "max-line-shrink": () => {
+      lineShrinkLogger.info(shrinkBody);
     },
   };
 }

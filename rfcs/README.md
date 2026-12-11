@@ -26,3 +26,4 @@ Off. RFCs MAY name repository paths a reviewer can open. Prefer another RFC for 
 | 0003 | http-adapters | Experimental | Shared HTTP request context and framework subpath adapters |
 | 0004 | context-provider-and-request-completion | Experimental | Context provider, request completion line, header allowlist |
 | 0005 | redact-censor-and-context-storage | Experimental | Redact keys and censor modes, injectable ALS |
+| 0006 | max-line-bytes | Experimental | Opt-in UTF-8 byte budget per JSON log line |

@@ -87,15 +87,26 @@ if (logger.isLevelEnabled("debug")) {
 
 Path-only form `redact: ["user.password"]` still applies `[FILTERED]`.
 
+## Line byte budget (opt-in)
+
+Platforms that split or reject long lines (for example Logplex at 10_000 bytes) need a whole-line UTF-8 budget after `JSON.stringify`. Field caps alone are not enough (RFC-0006):
+
+```ts
+const logger = createLogger({ maxLineBytes: 9_500 });
+```
+
+Over-budget lines stay valid JSON and include `"truncated": true`. `child` and sticky `tagged` inherit the limit. For prebuilt lines, wrap a sink with `lineCappedSink(sink, 9_500)`.
+
 ## Sinks
 
 Console is the default. Pass a custom sink or a `WritableStream`:
 
 ```ts
-import { createLogger, consoleSink, streamSink } from "@amkisko/json-logging";
+import { createLogger, consoleSink, lineCappedSink, streamSink } from "@amkisko/json-logging";
 
 createLogger({ sink: consoleSink() });
 createLogger({ sink: streamSink(myWritableStream) });
+createLogger({ sink: lineCappedSink(consoleSink(), 9_500) });
 createLogger({
   sink: {
     write(line, record) {
@@ -230,7 +241,7 @@ make release DRY_RUN=1
 make release VERSION=0.1.0
 ```
 
-`make release` reads the first `## X.Y.Z` heading in `CHANGELOG.md`, runs quality gates, publishes to npmjs, pushes a version tag, and leaves JSR publishing to GitHub Actions (OIDC provenance). Optional `VERSION=` overrides the changelog heading. Keep `package.json` and `jsr.json` version fields in sync before release. Create the `@amkisko` scope and `json-logging` package on [jsr.io](https://jsr.io/new), then link this GitHub repository in the JSR package settings so tag publishes can authenticate.
+`make release` refuses while `CHANGELOG.md` still has Unreleased items; prepare the release first by moving those bullets under a `## X.Y.Z` heading. It then reads the first `## X.Y.Z` heading, runs quality gates, publishes to npmjs, pushes a version tag, and leaves JSR publishing to GitHub Actions (OIDC provenance). Optional `VERSION=` overrides the changelog heading. Keep `package.json` and `jsr.json` version fields in sync before release. Create the `@amkisko` scope and `json-logging` package on [jsr.io](https://jsr.io/new), then link this GitHub repository in the JSR package settings so tag publishes can authenticate.
 
 Quality scripts live under `usr/bin/` (same layout as other amkisko libraries). Bundle ceilings are in `usr/budgets/bundle.json`. Product-facing notes live in `CHANGELOG.md`; engineering drafts under `docs/changelogs/`.
 

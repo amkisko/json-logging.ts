@@ -1,4 +1,5 @@
 import { type ConsoleMethods, captureConsoleMethods, getBridgeOriginals } from "./console-state.js";
+import { capJsonLine, validateMaxLineBytes } from "./line-budget.js";
 import type { LogRecord, SeverityName, Sink } from "./types.js";
 
 function pickMethod(methods: ConsoleMethods, severity: unknown): (...args: unknown[]) => void {
@@ -38,6 +39,16 @@ export function consoleSink(): Sink {
       const method = pickMethod(methods, record.severity);
       const trimmed = line.endsWith("\n") ? line.slice(0, -1) : line;
       method(trimmed);
+    },
+  };
+}
+
+/** Wrap a sink so each complete line is capped to `maxLineBytes` (RFC-0006). */
+export function lineCappedSink(sink: Sink, maxLineBytes: number): Sink {
+  const limit = validateMaxLineBytes(maxLineBytes);
+  return {
+    write(line: string, record: LogRecord): void | Promise<void> {
+      return sink.write(capJsonLine(line, limit), record);
     },
   };
 }

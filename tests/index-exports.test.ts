@@ -9,6 +9,8 @@ import {
   getContext,
   JsonLogging,
   LEVEL_ORDER,
+  lineCappedSink,
+  MIN_LINE_BYTES,
   streamSink,
   withContext,
 } from "../src/index.js";
@@ -17,6 +19,7 @@ import { capturingSink, fixedClock } from "./helpers.js";
 describe("public index exports", () => {
   test("re-exports factory helpers and sinks", () => {
     expect(LEVEL_ORDER.info).toBe(1);
+    expect(MIN_LINE_BYTES).toBeGreaterThan(0);
     expect(applyRedactPaths({ a: { b: 1 } }, ["a.b"])).toEqual({
       a: { b: "[FILTERED]" },
     });
@@ -25,6 +28,7 @@ describe("public index exports", () => {
     expect(JsonLogging.new({ sink, clock: fixedClock })).toBeInstanceOf(logger.constructor);
     expect(consoleSink()).toBeTruthy();
     expect(consoleSinkFrom(captureConsoleMethods())).toBeTruthy();
+    expect(lineCappedSink(consoleSink(), 9_500)).toBeTruthy();
     expect(streamSink(new WritableStream())).toBeTruthy();
     expect(typeof installConsoleBridge).toBe("function");
     expect(typeof uninstallConsoleBridge).toBe("function");

@@ -30,6 +30,7 @@ export {
   withContext,
 } from "./context.js";
 export { createLogger, JsonLogging } from "./json-logging.js";
+export { MIN_LINE_BYTES } from "./line-budget.js";
 export { Logger } from "./logger.js";
 export type { CompiledRedact, CompiledRedactPath } from "./redact.js";
 export {
@@ -60,7 +61,7 @@ export {
   toJsonLine,
 } from "./serialize.js";
 export { isEnabled, LEVEL_ORDER, SEVERITY_NAMES, severityName } from "./severity.js";
-export { consoleSink, consoleSinkFrom, streamSink } from "./sinks.js";
+export { consoleSink, consoleSinkFrom, lineCappedSink, streamSink } from "./sinks.js";
 export type { PerformanceLike } from "./timestamp.js";
 export { defaultPerformance } from "./timestamp.js";
 export type {
