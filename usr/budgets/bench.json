@@ -44,12 +44,12 @@
     },
     {
       "name": "max-line-fit",
-      "ceiling_ns": 2500,
+      "ceiling_ns": 6000,
       "iterations": 30000
     },
     {
       "name": "max-line-shrink",
-      "ceiling_ns": 12000,
+      "ceiling_ns": 50000,
       "iterations": 10000
     }
   ]

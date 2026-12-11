@@ -49,7 +49,13 @@ Scope: construct options -> record build -> `toJsonLine` / `encodeChecked` -> si
 | 11 | capped-shrink | shorten slack +8 bytes for fewer rounds | ~6870 | pass flat (within noise) |
 | 12 | uncapped-string | confirm no regression vs string-info budget | ~720 | pass |
 
-Stop: N>=10, primary flat within noise, audit high-confidence list cleared or accepted, benches green, bundle green.
+Stop: N>=10, primary flat within noise, audit high-confidence list cleared or accepted, benches green locally, bundle green.
+
+### CI follow-up (2026-12-11)
+
+- GitHub Actions `ci` / `Publish JSR` on `54e17c4` and `624256e` failed at `make ci`.
+- Local and linux/arm64 Bun: green. linux/amd64 under QEMU stressed every scenario; useful only as a lower bound.
+- Cause: `max-line-fit` / `max-line-shrink` ceilings (2500 / 12000 ns) had ~3x / ~1.6x headroom vs local medians; sibling scenarios keep ~4-6x. Raise to 6000 / 50000 ns for ubuntu-latest headroom.
 
 ### Observed series (final L1 medians)
 
@@ -62,7 +68,8 @@ Stop: N>=10, primary flat within noise, audit high-confidence list cleared or ac
 
 ## Next
 
-- Release from `CHANGELOG.md` Unreleased when ready
+- Land `patch/ci-max-line-bench-ceilings` so GitHub Actions `make ci` passes (ceilings were calibrated only on darwin-arm64)
+- Re-run JSR publish for `0.3.0` after CI is green (tag already pushed; Publish JSR failed on quality gates)
 - Optional later: process-wide default maxLineBytes (deferred in RFC); optional `Buffer.byteLength` fast path if coverable without host-only branches
 
 ## Source
